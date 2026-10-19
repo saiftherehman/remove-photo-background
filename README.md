@@ -9,8 +9,10 @@ You run it, drag your photo into the window, pick a colour number, and you get a
 photo saved in a **New Background** folder next to the old one. Your original file
 is never touched.
 
-It runs on Linux, macOS and Windows, and it doesn't need an account, a website or an
-internet connection once it has been set up.
+It is made for Linux, macOS and Windows, and it doesn't need an account, a website or
+an internet connection once it has been set up. So far it has only been tested on
+Linux. The macOS and Windows start scripts are written but have not been run on those
+systems yet, so if you try them, please open an issue and say how it went.
 
 ## Contents
 
