@@ -1,5 +1,7 @@
 # Photo Background
 
+<img src="assets/logo.svg" alt="Photo Background logo: a portrait in a frame with a colour chip in the corner" width="64">
+
 A small offline tool that swaps the background of a photo for a plain colour.
 I made it for CV and LinkedIn photos, where a soft grey or white background looks
 cleaner than the bright blue you often get from a photo studio. It also works on
@@ -9,8 +11,10 @@ You run it, drag your photo into the window, pick a colour number, and you get a
 photo saved in a **New Background** folder next to the old one. Your original file
 is never touched.
 
-It runs on Linux, macOS and Windows, and it doesn't need an account, a website or an
-internet connection once it has been set up.
+It is made for Linux, macOS and Windows, and it doesn't need an account, a website or
+an internet connection once it has been set up. So far it has only been tested on
+Linux. The macOS and Windows start scripts are written but have not been run on those
+systems yet, so if you try them, please open an issue and say how it went.
 
 ## Contents
 
@@ -226,7 +230,7 @@ the program uses and where it ends up.
 | Library | What it is for | Oldest version it accepts | Size if it has to be installed |
 |---|---|---|---|
 | [numpy](https://numpy.org) | All the pixel calculations | 1.21 | about 70 MB |
-| [Pillow](https://python-pillow.org) | Opening and saving photos | 9.0 | about 25 MB |
+| [Pillow](https://python-pillow.org) | Opening and saving photos | 13.0 on Python 3.11+, 12.3 on 3.10, 11.3 on 3.9 (see below) | about 25 MB |
 | [onnxruntime](https://onnxruntime.ai) | Running the models, only needed for busy backgrounds | 1.16 | about 70 MB |
 
 How the program decides what to install:
@@ -240,7 +244,12 @@ How the program decides what to install:
   `packaging`, under 10 MB together). Again, only the ones your computer doesn't
   already have are added.
 - pip picks the right files for your system by itself, so the same steps work on
-  Linux, macOS and Windows.
+  Linux, macOS and Windows. It only installs ready-made packages (wheels), never
+  builds one from source.
+- Pillow reads every photo you give it, so its minimum is the newest release your
+  Python can install, with the known flaws in its image readers fixed. An older
+  Pillow already on your computer is left alone; the program installs a current
+  one into `lib/` and uses that instead.
 
 If your computer has no Python libraries at all, the `lib` folder ends up at about
 170 MB. If it already has numpy and Pillow, only onnxruntime is added, about 75 MB.
@@ -449,6 +458,7 @@ photo-background/
 ├── run_mac.command        start script for macOS
 ├── run_windows.bat        start script for Windows
 ├── README.md              this manual
+├── assets/                the logo (logo.svg, and logo.ico for the Windows shortcut)
 ├── models/                the program downloads the two models here
 │   └── README.md          what the models folder is for
 └── lib/                   libraries your computer was missing (one subfolder per system)

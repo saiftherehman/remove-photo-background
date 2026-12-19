@@ -40,6 +40,7 @@ import os
 import platform
 import re
 import shlex
+import socket
 import subprocess
 import urllib.error
 import urllib.request
@@ -71,6 +72,7 @@ ISNET = "isnet-general-use"
 BIREFNET = "BiRefNet-general-bb_swin_v1_tiny-epoch_232"
 FAST_MODEL = ISNET
 MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/{}.onnx"
+DOWNLOAD_TIMEOUT = 60  # seconds without data before a download gives up
 
 COLORS = {
     "grey": (232, 234, 237),       # soft light grey, good for CVs
@@ -103,11 +105,15 @@ def pip_missing_help():
             "If that fails, reinstall Python from python.org with 'pip' ticked.")
 
 
-# What the program needs: import name -> (pip package, oldest version that works).
+# What the program needs: import name -> (pip package, oldest version accepted).
 # numpy and Pillow are required, onnxruntime is only needed for busy backgrounds.
+# Pillow opens whatever photo it is given, so it must be a release with the
+# known image-reader flaws fixed: the newest one this Python can install.
+PILLOW_MIN = ("13.0" if sys.version_info >= (3, 11) else
+              "12.3" if sys.version_info >= (3, 10) else "11.3")
 LIBRARIES = {
     "numpy": ("numpy", "1.21"),
-    "PIL": ("pillow", "9.0"),
+    "PIL": ("pillow", PILLOW_MIN),
     "onnxruntime": ("onnxruntime", "1.16"),
 }
 
@@ -173,8 +179,9 @@ def pip_install(packages):
             continue
         done.add(package.lower())
         print(f"Installing {package} (needs internet)...", flush=True)
+        # Prebuilt wheels only: pip never runs a package's own build scripts.
         cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
-               "--no-deps", "--upgrade", "--target", str(LIB), package]
+               "--no-deps", "--only-binary", ":all:", "--upgrade", "--target", str(LIB), package]
         if subprocess.call(cmd) != 0:
             return False
         importlib.invalidate_caches()
@@ -298,7 +305,7 @@ def make_desktop_shortcut():
             launcher.write_text(
                 "[Desktop Entry]\nType=Application\nName=Photo Background\n"
                 "Comment=Replace the background of a photo\n"
-                f'Exec="{HERE / "run_linux.sh"}"\nIcon=image-x-generic\nTerminal=true\n')
+                f'Exec="{HERE / "run_linux.sh"}"\nIcon={HERE / "assets" / "logo.svg"}\nTerminal=true\n')
             launcher.chmod(0o755)
             (HERE / "run_linux.sh").chmod(0o755)
             try:    # GNOME won't run a desktop launcher until it is marked trusted
@@ -314,7 +321,7 @@ def make_desktop_shortcut():
                 f"$s = $w.CreateShortcut('{q(desk / 'Photo Background.lnk')}'); "
                 f"$s.TargetPath = '{q(HERE / 'run_windows.bat')}'; "
                 f"$s.WorkingDirectory = '{q(HERE)}'; "
-                "$s.IconLocation = 'imageres.dll,67'; $s.Save(); "
+                f"$s.IconLocation = '{q(HERE / 'assets' / 'logo.ico')}'; $s.Save(); "
                 f"$f = $w.CreateShortcut('{q(desk / 'PhotoBackground folder.lnk')}'); "
                 f"$f.TargetPath = '{q(HERE)}'; $f.Save()")
             subprocess.run(["powershell", "-NoProfile", "-Command", script], check=True,
@@ -496,16 +503,20 @@ def download_model(name):
             done = min(blocks * block_size, total)
             print(f"\r  {done / 1e6:4.0f} / {total / 1e6:.0f} MB", end="", flush=True)
 
+    old_timeout = socket.getdefaulttimeout()
+    socket.setdefaulttimeout(DOWNLOAD_TIMEOUT)     # a stalled connection fails instead of hanging
     try:
         urllib.request.urlretrieve(MODEL_URL.format(name), tmp, progress)
-    except urllib.error.URLError as e:
+    except (urllib.error.URLError, socket.timeout) as e:
         if tmp.exists():
             tmp.unlink()
         if "CERTIFICATE_VERIFY_FAILED" in str(e) and platform.system() == "Darwin":
             v = f"{sys.version_info[0]}.{sys.version_info[1]}"
             raise OSError("macOS Python can't check website certificates yet. Run this once:\n"
                           f'    open "/Applications/Python {v}/Install Certificates.command"') from e
-        raise OSError(f"download failed ({e.reason})") from e
+        raise OSError(f"download failed ({getattr(e, 'reason', e)})") from e
+    finally:
+        socket.setdefaulttimeout(old_timeout)
     print()
 
     h = hashlib.sha256()

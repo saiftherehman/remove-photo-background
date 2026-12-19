@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- Drawn on the 16 px grid: straight edges sit on whole pixels so the
+       icon stays sharp at small sizes. -->
+  <g fill="#bebebe">
+    <!-- photo frame, open at the corner where the colour chip sits -->
+    <path d="M1 1 H13 V9 H12 V2 H2 V14 H9 V15 H1 Z"/>
+    <!-- head and shoulders, stopping short of the chip -->
+    <circle cx="6" cy="6" r="2"/>
+    <path d="M3 14 V12.5 A3 2.5 0 0 1 9 12.5 V14 Z"/>
+    <!-- the new background colour -->
+    <rect x="10" y="10" width="6" height="6" rx="1"/>
+  </g>
+</svg>
